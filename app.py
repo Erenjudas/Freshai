@@ -39,103 +39,161 @@ except NameError:
     APP_DIR = Path.cwd().resolve()
 
 st.set_page_config(
-    page_title="FreshAI | Food Freshness Assistant",
-    page_icon="🍃",
+    page_title="FreshAI | Food Freshness Screening",
+    page_icon=None,
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
 THEME = {
-    "background": "#F8FAFC",
+    "background": "#F9FAFB",
     "white": "#FFFFFF",
-    "border": "#E2E8F0",
-    "green": "#059669",
-    "green_dark": "#047857",
+    "border": "#E5E7EB",
+    "green": "#0F766E",
+    "green_dark": "#115E59",
     "green_soft": "#ECFDF5",
     "coral": "#E11D48",
-    "coral_soft": "#FFF1F2",
+    "coral_soft": "#FEF2F2",
     "gold": "#D97706",
     "gold_soft": "#FFFBEB",
-    "ink": "#0F172A",
+    "ink": "#111827",
     "muted": "#64748B",
-    "soft": "#F1F5F9",
+    "soft": "#F3F4F6",
 }
 
 st.markdown(
     f"""
     <style>
-      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+      @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@500;600&display=swap');
       :root {{
-        --fa-bg: {THEME['background']}; --fa-white: {THEME['white']};
-        --fa-border: {THEME['border']}; --fa-green: {THEME['green']};
-        --fa-green-dark: {THEME['green_dark']}; --fa-green-soft: {THEME['green_soft']};
-        --fa-red: {THEME['coral']}; --fa-red-soft: {THEME['coral_soft']};
-        --fa-amber: {THEME['gold']}; --fa-amber-soft: {THEME['gold_soft']};
-        --fa-ink: {THEME['ink']}; --fa-muted: {THEME['muted']}; --fa-soft: {THEME['soft']};
+        --fa-bg: {THEME['background']};
+        --fa-white: {THEME['white']};
+        --fa-border: {THEME['border']};
+        --fa-accent: {THEME['green']};
+        --fa-accent-dark: {THEME['green_dark']};
+        --fa-ink: {THEME['ink']};
+        --fa-muted: {THEME['muted']};
+        --fa-soft: {THEME['soft']};
       }}
-      html, body, [class*="css"] {{ font-family: 'Inter', sans-serif; color: var(--fa-ink); }}
+      html, body, [class*="css"], [data-testid="stAppViewContainer"] {{
+        font-family: 'IBM Plex Sans', sans-serif;
+        color: var(--fa-ink);
+        font-variant-numeric: tabular-nums;
+      }}
       .stApp {{ background: var(--fa-bg); }}
-      [data-testid="stHeader"] {{ background: rgba(248,250,252,.92); }}
+      [data-testid="stHeader"] {{ background: rgba(249,250,251,.96); }}
       [data-testid="stToolbar"] {{ right: 1rem; }}
-      #MainMenu, footer {{ visibility: hidden; }}
-      [data-testid="stDeployButton"] {{ display: none; }}
-      .block-container {{ max-width: 1240px; padding-top: 1.35rem; padding-bottom: 3rem; }}
-      h1, h2, h3, h4 {{ color: var(--fa-ink); font-family: 'Plus Jakarta Sans', sans-serif !important; letter-spacing: -.035em; }}
-      h1 {{ font-size: clamp(2.15rem, 4vw, 3.15rem) !important; font-weight: 800 !important; }}
-      h2 {{ font-size: clamp(1.45rem, 2.4vw, 2rem) !important; font-weight: 800 !important; }}
-      h3 {{ font-size: 1.12rem !important; font-weight: 700 !important; }}
-      p, li, label, .stMarkdown {{ color: var(--fa-ink); }}
-      [data-testid="stSidebar"] {{ background: #FFFFFF; border-right: 1px solid var(--fa-border); }}
-      [data-testid="stSidebar"] .block-container {{ padding-top: 1.25rem; }}
-      [data-testid="stTabs"] button {{ font-family: 'Inter', sans-serif; font-weight: 650; }}
-      [data-testid="stTabs"] button[aria-selected="true"] {{ color: var(--fa-green) !important; }}
-      [data-testid="stTabs"] [data-baseweb="tab-highlight"] {{ background: var(--fa-green) !important; }}
-      [data-testid="stFileUploader"] section {{ background: #FFFFFF; border: 1px dashed #A7CFC0; border-radius: 16px; }}
-      [data-testid="stCameraInput"] {{ border-radius: 16px; overflow: hidden; }}
-      .stButton > button, .stDownloadButton > button {{
-        border-radius: 12px; border: 1px solid var(--fa-border); min-height: 2.7rem;
-        font-family: 'Inter', sans-serif; font-weight: 650; transition: all .18s ease;
+      #MainMenu, footer, [data-testid="stDeployButton"] {{ display: none !important; }}
+      [data-testid="stSidebar"] {{ background: var(--fa-white); border-right: 1px solid var(--fa-border); }}
+      .block-container {{ max-width: 1240px; padding-top: 1.25rem !important; padding-bottom: 2.5rem; }}
+      h1, h2, h3, h4 {{
+        color: var(--fa-ink);
+        font-family: 'IBM Plex Sans', sans-serif !important;
+        font-weight: 700 !important;
+        letter-spacing: -.03em !important;
       }}
-      .stButton > button[kind="primary"] {{ background: var(--fa-green); border-color: var(--fa-green); color: white; }}
-      .stButton > button[kind="primary"]:hover {{ background: var(--fa-green-dark); border-color: var(--fa-green-dark); }}
-      .stMetric {{ background: #FFFFFF; border: 1px solid var(--fa-border); border-radius: 16px; padding: 14px 16px; box-shadow: 0 2px 8px rgba(15,23,42,.025); }}
-      [data-testid="stMetricLabel"] {{ color: var(--fa-muted); font-size: .82rem; }}
-      [data-testid="stMetricValue"] {{ color: var(--fa-ink); font-family: 'JetBrains Mono', monospace !important; font-size: 1.5rem; }}
-      [data-testid="stDataFrame"] {{ border: 1px solid var(--fa-border); border-radius: 14px; overflow: hidden; }}
-      .fa-hero {{ background: linear-gradient(115deg,#FFFFFF 0%,#F0FDF7 100%); border: 1px solid var(--fa-border); border-radius: 22px; padding: 2.15rem 1.6rem 1.7rem; text-align: center; box-shadow: 0 8px 28px rgba(15,23,42,.035); margin: .2rem 0 1.2rem; }}
-      .fa-eyebrow {{ color: var(--fa-green); font-size: .72rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }}
-      .fa-title {{ font-family: 'Plus Jakarta Sans', sans-serif; font-size: clamp(2.45rem, 5vw, 3.8rem); line-height: 1.05; letter-spacing: -.055em; font-weight: 800; color: var(--fa-ink); margin: .55rem 0 .65rem; }}
-      .fa-title span {{ color: var(--fa-green); }}
-      .fa-subtitle {{ color: var(--fa-muted); font-size: 1rem; max-width: 760px; line-height: 1.7; margin: 0 auto; }}
-      .fa-feature-row {{ display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .75rem; max-width: 820px; margin: 1.45rem auto 0; text-align: left; }}
-      .fa-feature {{ background: rgba(255,255,255,.88); border: 1px solid var(--fa-border); border-radius: 14px; padding: .85rem 1rem; }}
-      .fa-feature strong {{ display:block; font-family:'Plus Jakarta Sans',sans-serif; font-size:.9rem; margin-bottom:.18rem; }}
-      .fa-feature span {{ color:var(--fa-muted); font-size:.78rem; line-height:1.45; }}
-      .fa-card {{ background: #FFFFFF; border: 1px solid var(--fa-border); border-radius: 16px; padding: 1.05rem 1.15rem; box-shadow: 0 2px 8px rgba(15,23,42,.025); }}
-      .fa-card-title {{ color: var(--fa-ink); font-family:'Plus Jakarta Sans',sans-serif; font-weight:750; font-size:1rem; margin-bottom:.35rem; }}
-      .fa-muted {{ color: var(--fa-muted); font-size: .88rem; line-height: 1.6; }}
-      .fa-mono {{ font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }}
-      .fa-stage {{ display: inline-block; border-radius: 999px; padding: .42rem .8rem; font-weight: 750; font-size: .82rem; }}
-      .fa-fresh {{ color: #047857; background: #ECFDF5; border: 1px solid #A7F3D0; }}
-      .fa-semi {{ color: #92400E; background: #FFFBEB; border: 1px solid #FDE68A; }}
-      .fa-rotten {{ color: #BE123C; background: #FFF1F2; border: 1px solid #FECDD3; }}
-      .fa-review {{ background: #FFF7ED; border: 1px solid #FED7AA; border-radius: 14px; padding: .9rem 1rem; color: #9A3412; }}
-      .fa-success {{ background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 14px; padding: .9rem 1rem; color: #065F46; }}
-      .fa-step {{ background: #FFFFFF; border: 1px solid var(--fa-border); border-radius: 14px; padding: .95rem; height: 100%; }}
-      .fa-step-num {{ display: inline-grid; place-items: center; width: 27px; height: 27px; border-radius: 9px; background: var(--fa-green-soft); color: var(--fa-green); font-family: 'JetBrains Mono', monospace; font-size: .8rem; font-weight: 800; margin-bottom: .55rem; }}
-      .fa-small-label {{ color: var(--fa-muted); font-size: .73rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 800; }}
-      .fa-disclaimer {{ color: var(--fa-muted); font-size: .78rem; line-height: 1.55; border-top: 1px solid var(--fa-border); padding-top: .8rem; margin-top: 1rem; }}
-      .fa-bar-row {{ margin: .58rem 0 .72rem; }}
-      .fa-bar-head {{ display:flex; justify-content:space-between; gap:1rem; font-size:.87rem; margin-bottom:.3rem; }}
-      .fa-bar-track {{ height: 10px; width:100%; background:#E2E8F0; border-radius:999px; overflow:hidden; }}
-      .fa-bar-fill {{ height:10px; border-radius:999px; }}
-      .fa-arch-node {{ flex:1 1 130px; background:#FFFFFF; border:1px solid var(--fa-border); border-radius:12px; padding:.8rem; text-align:center; min-width:120px; }}
-      .fa-arch-node strong {{ display:block; font-family:'Plus Jakarta Sans',sans-serif; font-size:.84rem; margin-bottom:.25rem; }}
-      .fa-arch-node span {{ color:var(--fa-muted); font-size:.74rem; line-height:1.4; }}
-      .fa-arch-arrow {{ color:var(--fa-green); font-size:1.2rem; font-weight:800; align-self:center; padding:0 .1rem; }}
-      .fa-footer {{ color: var(--fa-muted); font-size: .77rem; text-align: center; padding: 1.5rem 0 .25rem; }}
-      div[data-testid="stExpander"] {{ background: rgba(255,255,255,.88); border: 1px solid var(--fa-border); border-radius: 13px; }}
-      @media (max-width: 760px) {{ .fa-hero {{ padding:1.35rem 1rem; }} .fa-feature-row {{ grid-template-columns:1fr; }} .block-container {{ padding-left:1rem; padding-right:1rem; }} }}
+      h1 {{ font-size: clamp(1.9rem, 3.2vw, 2.65rem) !important; }}
+      h2 {{ font-size: clamp(1.45rem, 2.4vw, 1.9rem) !important; }}
+      h3 {{ font-size: 1.1rem !important; }}
+      p, li, label, .stMarkdown {{ color: var(--fa-ink); }}
+      small, [data-testid="stCaptionContainer"] {{ color: var(--fa-muted) !important; }}
+
+      /* Top navigation and compact product hero */
+      .fa-topbar {{
+        display:flex; align-items:center; justify-content:space-between; gap:1rem;
+        padding:.15rem 0 .9rem; margin:0 0 .35rem;
+        border-bottom:1px solid var(--fa-border);
+      }}
+      .fa-brand {{ display:flex; align-items:center; gap:.72rem; min-width:0; }}
+      .fa-wordmark {{
+        color:var(--fa-ink); font-family:'IBM Plex Serif',serif;
+        font-size:1.55rem; font-weight:600; letter-spacing:-.045em;
+        line-height:1; white-space:nowrap;
+      }}
+      .fa-brand-tag {{
+        display:inline-flex; align-items:center; padding:.25rem .52rem;
+        border:1px solid #99F6E4; border-radius:999px;
+        background:#F0FDFA; color:#115E59; font-size:.65rem;
+        font-weight:700; letter-spacing:.09em; text-transform:uppercase;
+      }}
+      .fa-top-meta {{ color:var(--fa-muted); font-size:.76rem; font-weight:500; text-align:right; }}
+      .fa-hero {{
+        background:var(--fa-white); border:1px solid var(--fa-border);
+        border-radius:12px; padding:1.15rem 1.3rem; margin:.85rem 0 1.1rem;
+      }}
+      .fa-eyebrow {{ color:var(--fa-accent); font-size:.68rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }}
+      .fa-title {{
+        color:var(--fa-ink); font-family:'IBM Plex Sans',sans-serif;
+        font-size:clamp(1.55rem,3vw,2.25rem); line-height:1.12;
+        letter-spacing:-.04em; font-weight:700; margin:.35rem 0 .35rem;
+      }}
+      .fa-title span {{ color:var(--fa-accent); }}
+      .fa-subtitle {{ color:var(--fa-muted); font-size:.93rem; max-width:820px; line-height:1.55; margin:0; }}
+      .fa-feature-row {{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.65rem; margin-top:.9rem; }}
+      .fa-feature {{ border:1px solid var(--fa-border); border-radius:10px; padding:.65rem .75rem; background:#FFFFFF; }}
+      .fa-feature strong {{ display:block; font-size:.82rem; font-weight:600; margin-bottom:.12rem; }}
+      .fa-feature span {{ display:block; color:var(--fa-muted); font-size:.74rem; line-height:1.4; }}
+
+      /* Native Streamlit tabs styled as a segmented SaaS navigation */
+      [data-testid="stTabs"] > div:first-child {{ border-bottom:1px solid var(--fa-border); gap:.2rem; }}
+      [data-testid="stTabs"] button[role="tab"] {{
+        color:#64748B; font-family:'IBM Plex Sans',sans-serif; font-size:.88rem;
+        font-weight:600; padding:.62rem 1rem; border-radius:8px 8px 0 0;
+      }}
+      [data-testid="stTabs"] button[role="tab"][aria-selected="true"] {{ color:var(--fa-accent) !important; }}
+      [data-testid="stTabs"] [data-baseweb="tab-highlight"] {{ height:2px; background:var(--fa-accent) !important; }}
+      [data-testid="stTabs"] [data-baseweb="tab-border"] {{ background:transparent; }}
+
+      /* Cards, status labels and metrics */
+      .fa-card {{ background:#FFFFFF; border:1px solid var(--fa-border); border-radius:12px; padding:1rem 1.05rem; }}
+      .fa-card-title {{ color:var(--fa-ink); font-weight:600; font-size:.98rem; margin-bottom:.3rem; }}
+      .fa-muted {{ color:var(--fa-muted); font-size:.86rem; line-height:1.55; }}
+      .fa-mono {{ font-family:'IBM Plex Mono',monospace; font-variant-numeric:tabular-nums; }}
+      .fa-stage {{ display:inline-block; border-radius:999px; padding:.34rem .7rem; font-weight:600; font-size:.78rem; border:1px solid; }}
+      .fa-fresh {{ color:#065F46; background:#ECFDF5; border-color:#A7F3D0; }}
+      .fa-semi {{ color:#92400E; background:#FFFBEB; border-color:#FDE68A; }}
+      .fa-rotten {{ color:#991B1B; background:#FEF2F2; border-color:#FECACA; }}
+      .fa-review {{ background:#FFFBEB; border:1px solid #FDE68A; border-radius:10px; padding:.85rem .95rem; color:#92400E; }}
+      .fa-success {{ background:#ECFDF5; border:1px solid #A7F3D0; border-radius:10px; padding:.85rem .95rem; color:#065F46; }}
+      .fa-step {{ background:#FFFFFF; border:1px solid var(--fa-border); border-radius:10px; padding:.9rem; height:100%; }}
+      .fa-step-num {{ display:inline-grid; place-items:center; min-width:30px; height:26px; padding:0 .3rem; border:1px solid #99F6E4; border-radius:6px; background:#F0FDFA; color:#0F766E; font-family:'IBM Plex Mono',monospace; font-size:.75rem; font-weight:600; margin-bottom:.55rem; }}
+      .fa-small-label {{ color:var(--fa-muted); font-size:.7rem; text-transform:uppercase; letter-spacing:.08em; font-weight:600; }}
+      .fa-disclaimer {{ color:var(--fa-muted); font-size:.75rem; line-height:1.55; border-top:1px solid var(--fa-border); padding-top:.8rem; margin-top:1rem; }}
+      .fa-bar-row {{ margin:.58rem 0 .72rem; }}
+      .fa-bar-head {{ display:flex; justify-content:space-between; gap:1rem; font-size:.86rem; margin-bottom:.3rem; }}
+      .fa-bar-track {{ height:8px; width:100%; background:#E5E7EB; border-radius:999px; overflow:hidden; }}
+      .fa-bar-fill {{ height:8px; border-radius:999px; }}
+      .fa-arch-node {{ flex:1 1 130px; background:#FFFFFF; border:1px solid var(--fa-border); border-radius:10px; padding:.8rem; text-align:center; min-width:120px; }}
+      .fa-arch-node strong {{ display:block; font-size:.83rem; font-weight:600; margin-bottom:.25rem; }}
+      .fa-arch-node span {{ color:var(--fa-muted); font-size:.73rem; line-height:1.4; }}
+      .fa-arch-arrow {{ color:#94A3B8; font-size:1rem; font-weight:500; align-self:center; padding:0 .1rem; }}
+      .fa-footer {{ color:var(--fa-muted); font-size:.75rem; text-align:center; padding:1.1rem 0 .2rem; margin-top:1.2rem; border-top:1px solid var(--fa-border); }}
+
+      /* Inputs and data components */
+      [data-testid="stFileUploader"] section {{ background:#FFFFFF; border:1px dashed #CBD5E1; border-radius:10px; }}
+      [data-testid="stCameraInput"] {{ border-radius:10px; overflow:hidden; }}
+      .stButton > button, .stDownloadButton > button {{
+        min-height:2.55rem; border:1px solid #D1D5DB; border-radius:9px;
+        background:#FFFFFF; color:#111827; font-family:'IBM Plex Sans',sans-serif;
+        font-size:.88rem; font-weight:600; transition:background .15s ease,border-color .15s ease;
+      }}
+      .stButton > button:hover, .stDownloadButton > button:hover {{ border-color:#0F766E; color:#0F766E; background:#F8FAFC; }}
+      .stButton > button[kind="primary"] {{ background:#0F766E; border-color:#0F766E; color:#FFFFFF; }}
+      .stButton > button[kind="primary"]:hover {{ background:#115E59; border-color:#115E59; color:#FFFFFF; }}
+      .stMetric {{ background:#FFFFFF; border:1px solid var(--fa-border); border-radius:10px; padding:12px 14px; }}
+      [data-testid="stMetricLabel"] {{ color:var(--fa-muted); font-size:.78rem; }}
+      [data-testid="stMetricValue"] {{ color:var(--fa-ink); font-family:'IBM Plex Mono',monospace !important; font-variant-numeric:tabular-nums; font-size:1.42rem; }}
+      [data-testid="stDataFrame"] {{ border:1px solid var(--fa-border); border-radius:10px; overflow:hidden; }}
+      div[data-testid="stExpander"] {{ background:#FFFFFF; border:1px solid var(--fa-border); border-radius:10px; }}
+      [data-baseweb="select"] > div, [data-testid="stNumberInput"] input, [data-testid="stDateInput"] input {{ border-radius:8px; }}
+      hr {{ border-color:var(--fa-border); }}
+      @media (max-width:760px) {{
+        .block-container {{ padding-left:1rem; padding-right:1rem; }}
+        .fa-topbar {{ align-items:flex-start; }}
+        .fa-top-meta {{ max-width:125px; font-size:.68rem; }}
+        .fa-feature-row {{ grid-template-columns:1fr; }}
+        [data-testid="stTabs"] button[role="tab"] {{ padding:.55rem .55rem; font-size:.77rem; }}
+      }}
     </style>
     """,
     unsafe_allow_html=True,
@@ -461,42 +519,18 @@ def load_optional_test_metrics() -> dict[str, Any] | None:
 
 
 # -----------------------------------------------------------------------------
-# 5. SIDEBAR + HERO
+# 5. TOP NAVIGATION + COMPACT HERO
 # -----------------------------------------------------------------------------
-with st.sidebar:
-    st.markdown(
-        f"""
-        <div style="display:flex;align-items:center;gap:.65rem;margin-bottom:1rem;">
-          <div style="width:42px;height:42px;border-radius:14px;background:{THEME['green_soft']};display:grid;place-items:center;font-size:1.35rem;">🍃</div>
-          <div><div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.3rem;font-weight:800;letter-spacing:-.04em;">FreshAI</div>
-          <div style="color:{THEME['muted']};font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;">Food science + AI</div></div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    st.markdown("#### Food freshness, made easier")
-    st.write("Take one clear photo. FreshAI shows the food type and its closest visible freshness match.")
-    st.markdown(
-        f"<div class='fa-card' style='padding:.8rem;'>"
-        f"<div class='fa-small-label'>What it can do</div>"
-        f"<div style='font-size:.88rem;line-height:1.7;margin-top:.35rem;'>✓ Identify 8 produce types<br>✓ Estimate 3 visible freshness stages<br>✓ Show a visual explanation<br>✓ Help organise a food list</div></div>",
-        unsafe_allow_html=True,
-    )
-    st.write("")
-    st.caption("Research prototype only. It cannot test germs, certify food safety or predict a proven expiry date.")
-
 st.markdown(
     """
-    <section class="fa-hero">
-      <div class="fa-eyebrow">BIOFUSION · FOOD SCIENCE + ARTIFICIAL INTELLIGENCE</div>
-      <div class="fa-title">Know your food. <span>Make clearer choices.</span></div>
-      <p class="fa-subtitle">Take a photo of one fruit or vegetable. FreshAI checks its visible appearance, explains the result in simple words and helps you keep a food list.</p>
-      <div class="fa-feature-row">
-        <div class="fa-feature"><strong>Photo-based check</strong><span>Recognises 8 supported fruit and vegetable types.</span></div>
-        <div class="fa-feature"><strong>Simple freshness result</strong><span>Shows Fresh, Semi-Fresh or Rotten-stage scores.</span></div>
-        <div class="fa-feature"><strong>See what influenced AI</strong><span>Highlights picture areas that changed the model score.</span></div>
+    <header class="fa-topbar">
+      <div class="fa-brand">
+        <div class="fa-wordmark">FreshAI</div>
+        <span class="fa-brand-tag">BioFusion</span>
       </div>
-    </section>
+      <div class="fa-top-meta">Food science and artificial intelligence<br>Visual freshness screening</div>
+    </header>
+
     """,
     unsafe_allow_html=True,
 )
@@ -534,14 +568,29 @@ if "freshai_last_xai" not in st.session_state:
 # 6. MAIN USER VIEWS
 # -----------------------------------------------------------------------------
 scan_tab, inventory_tab, explain_tab, research_tab = st.tabs([
-    "🍎  Check food",
-    "🧺  My food list",
-    "🔎  Why AI said this",
-    "📘  How FreshAI works",
+    "Scan",
+    "Inventory",
+    "Explainability",
+    "How It Works",
 ])
 
 with scan_tab:
-    st.markdown("## Check one fruit or vegetable")
+    st.markdown(
+        """
+        <section class="fa-hero">
+          <div class="fa-eyebrow">FOOD SCIENCE · COMPUTER VISION</div>
+          <div class="fa-title">Understand visible freshness. <span>Make informed choices.</span></div>
+          <p class="fa-subtitle">Upload one clear photo of a supported fruit or vegetable. FreshAI estimates its visible freshness group, explains which image areas influenced the score and helps organise checked items.</p>
+          <div class="fa-feature-row">
+            <div class="fa-feature"><strong>Photo-based screening</strong><span>Checks eight supported fruit and vegetable types.</span></div>
+            <div class="fa-feature"><strong>Clear prediction scores</strong><span>Shows Fresh, Semi-Fresh and Rotten probabilities.</span></div>
+            <div class="fa-feature"><strong>Explainable result</strong><span>Shows image areas that changed the model score.</span></div>
+          </div>
+        </section>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.markdown("## Scan a fruit or vegetable")
     st.markdown("<p class='fa-muted'>Place one item in good light and take a clear photo. This helps the AI compare its visible appearance.</p>", unsafe_allow_html=True)
 
     input_col, details_col = st.columns([1.15, 0.85], gap="large")
@@ -577,7 +626,7 @@ with scan_tab:
     run_col, hint_col = st.columns([.42, .58], vertical_alignment="center")
     with run_col:
         analyze_clicked = st.button(
-            "Check this food  →",
+            "Analyze photo",
             type="primary",
             use_container_width=True,
             disabled=(not model_ready or selected_image is None),
@@ -652,7 +701,7 @@ with scan_tab:
 
 
 with inventory_tab:
-    st.markdown("## My food list")
+    st.markdown("## Inventory")
     st.markdown("<p class='fa-muted'>Keep track of the items you have checked in this session.</p>", unsafe_allow_html=True)
     inventory = st.session_state.freshai_inventory
     if inventory:
@@ -685,7 +734,7 @@ with inventory_tab:
 
 
 with explain_tab:
-    st.markdown("## Why did the AI give this result?")
+    st.markdown("## Explainability")
     st.markdown("<p class='fa-muted'>This view highlights parts of your photo that changed the AI's score when they were hidden.</p>", unsafe_allow_html=True)
     result = st.session_state.freshai_last_result
     tensor = st.session_state.freshai_last_tensor
@@ -737,10 +786,10 @@ with research_tab:
     st.markdown("### In everyday words")
     plain_cols = st.columns(4, gap="medium")
     plain_steps = [
-        ("1", "You add a photo", "Take or upload one clear picture of a supported fruit or vegetable."),
-        ("2", "The AI looks", "It compares the picture with visual patterns learned during training."),
-        ("3", "You get a result", "It shows the likely food type and visible freshness group."),
-        ("4", "You decide what to do", "It may ask you to check the item by hand. You make the final decision."),
+        ("01", "Upload", "Choose one clear photo of a supported fruit or vegetable."),
+        ("02", "Preprocess", "The photo is resized, centred and prepared in the same way as training images."),
+        ("03", "EfficientNet-B0 ONNX", "One trained image model scores the food type and visible freshness group."),
+        ("04", "Calibrated output and XAI", "FreshAI shows the scores, a hand-check prompt and an optional image explanation."),
     ]
     for col, (num, title, detail) in zip(plain_cols, plain_steps):
         with col:
