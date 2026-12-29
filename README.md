@@ -1,11 +1,8 @@
 # FreshAI
-... (yahan upar wala poora README paste karo) ...
-
-# FreshAI
 
 **Food Freshness Screening & Inventory Assistant**
 
-FreshAI is a BioFusion computer vision project that combines Food Science and Machine Learning to classify the *visible freshness* of selected fruits and vegetables from a single photograph, explain which image regions influenced the prediction, and organize checked items in an exportable session inventory.
+FreshAI is a BioFusion computer vision project combining Food Science and Machine Learning to classify the *visible freshness* of selected fruits and vegetables from a single photograph, explain which image regions influenced the prediction, and organize checked items in an exportable session inventory.
 
 > **Research Notice:** FreshAI is an academic research prototype that evaluates visible surface appearance only. It does not detect bacteria, toxins, pesticide residues, or internal spoilage, and it does not certify food safety or predict validated remaining shelf life.
 
@@ -30,24 +27,24 @@ FreshAI is a BioFusion computer vision project that combines Food Science and Ma
 
 ## 1. Overview
 
-FreshAI takes one RGB photograph of a supported fruit or vegetable and classifies it into one of **24 joint classes** (8 produce types × 3 freshness stages).
+FreshAI accepts a single RGB photograph of a supported fruit or vegetable and classifies it into one of **24 joint classes** (8 produce types × 3 visible freshness stages).
 
-| Supported Produce | Visible Freshness Stages |
+| Supported Produce (8) | Visible Freshness Stages (3) |
 | :--- | :--- |
 | Banana, Bittermelon, Cucumber, Eggplant, Orange, Papaya, Pineapple, Tomato | **Fresh**, **Semi-Fresh**, **Rotten** |
 
 ### Core Capabilities
-* **Joint Classification:** Predicts both produce identity and visible freshness stage in a single forward pass.
+* **Joint Classification:** Predicts both produce identity and visible freshness stage in one forward pass.
 * **Calibrated Probabilities:** Applies validation-fitted temperature scaling to raw model logits before aggregating marginal scores.
-* **Live Visual Explanations:** Computes ONNX-compatible occlusion sensitivity maps directly in the browser.
-* **Manual Review Trigger:** Flags uncertain or potentially spoiled items for human inspection based on configured thresholds.
-* **Session Inventory:** Logs checked produce, quantities, purchase dates, and storage notes with one-click CSV export.
+* **Live Visual Explanations:** Computes ONNX-compatible occlusion sensitivity heatmaps directly in the browser.
+* **Manual Review Trigger:** Flags uncertain or potentially rotten items for human inspection using configured thresholds.
+* **Session Inventory:** Logs checked produce, quantities, purchase dates, and storage notes with CSV export.
 
 ---
 
 ## 2. System Architecture
 
-FreshAI relies on a single EfficientNet-B0 backbone exported to ONNX for low-latency CPU inference on Streamlit Community Cloud.
+FreshAI uses a single **EfficientNet-B0** backbone exported to **ONNX** for low-latency CPU inference on Streamlit Community Cloud.
 
 ```mermaid
 flowchart TD
@@ -55,9 +52,9 @@ flowchart TD
     B --> C[ONNX Runtime CPU]
     C --> D[EfficientNet-B0<br/>24 Output Logits]
     D --> E[Temperature Scaling<br/>T = 0.95376]
-    E --> F[Marginal Aggregation<br/>8 Produce Scores + 3 Stage Scores]
+    E --> F[Marginal Aggregation<br/>8 Produce + 3 Stage Scores]
     F --> G[Dashboard Results & Score Bars]
     F --> H[Manual Inspection Policy]
-    B --> I[Live Occlusion Sensitivity]
+    B --> I[Live Occlusion Sensitivity<br/>6x6 Patch Grid]
     C --> I
     I --> J[Explanation Heatmap Overlay]
