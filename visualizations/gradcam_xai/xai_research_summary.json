@@ -1,0 +1,84 @@
+{
+  "project": "FreshAI",
+  "phase": "Phase 5 \u2014 Explainable AI and shortcut-learning audit",
+  "architecture": "EfficientNet-B0",
+  "checkpoint": "/kaggle/working/freshlens_release/best_model.pth",
+  "temperature_read_from_phase4_labels": 0.9537581343220495,
+  "data_used_for_xai": "validation only",
+  "validation_image_count": 710,
+  "xai_explanation_image_count": 32,
+  "test_loader_accessed": false,
+  "test_loader_iterated": false,
+  "model_weights_modified": false,
+  "methods": [
+    "Grad-CAM",
+    "Integrated Gradients",
+    "SmoothGrad"
+  ],
+  "gradcam_target_layer": "model.features[-1]",
+  "explanation_target": "predicted aggregated freshness-stage probability",
+  "integrated_gradients_steps": 20,
+  "smoothgrad_samples": 8,
+  "smoothgrad_noise_std_normalized_units": 0.1,
+  "validation_stage_errors": 45,
+  "validation_rotten_to_fresh": 2,
+  "validation_rotten_to_semi_fresh": 8,
+  "faithfulness_protocol": {
+    "metrics": [
+      "deletion AUC",
+      "insertion AUC"
+    ],
+    "sample_count": 6,
+    "fractions": [
+      0.0,
+      0.1,
+      0.2,
+      0.4,
+      0.6,
+      0.8,
+      1.0
+    ],
+    "baseline": "zero normalized input (ImageNet mean RGB)",
+    "interpretation": "Deletion lower and insertion higher are preferred under this baseline; perturbation AUC is baseline-dependent, not causal proof."
+  },
+  "robustness_checks": {
+    "brightness_perturbation": "RGB brightness multiplied by 1.05",
+    "parameter_randomization": "Convolution, linear and batch-normalization modules reset in a cloned model"
+  },
+  "limitations": [
+    "This phase does not retrain or improve classification accuracy by itself.",
+    "XAI examples are from validation data; the held-out test set is not inspected.",
+    "No pixel-level foreground or defect masks are available, so IoU, pointing-game accuracy and foreground-energy ratios cannot be computed.",
+    "Grad-CAM is coarse localization, not defect segmentation.",
+    "Attribution methods are diagnostic hypotheses and require human/domain-expert review.",
+    "Brightness stability and parameter-randomization similarities are diagnostics, not proof of explanation correctness."
+  ],
+  "faithfulness_summary": [
+    {
+      "method": "Grad-CAM",
+      "deletion_auc_mean": 0.27626887167959163,
+      "deletion_auc_std": 0.0739740694997693,
+      "insertion_auc_mean": 0.3926737720146775,
+      "insertion_auc_std": 0.08983199990967386,
+      "n_images": 6
+    },
+    {
+      "method": "Integrated Gradients",
+      "deletion_auc_mean": 0.3523706930379073,
+      "deletion_auc_std": 0.09925304281547885,
+      "insertion_auc_mean": 0.3570763949925701,
+      "insertion_auc_std": 0.07577922601374901,
+      "n_images": 6
+    },
+    {
+      "method": "SmoothGrad",
+      "deletion_auc_mean": 0.3366625505809983,
+      "deletion_auc_std": 0.0556901700026427,
+      "insertion_auc_mean": 0.36290157157927755,
+      "insertion_auc_std": 0.12036592017685294,
+      "n_images": 6
+    }
+  ],
+  "brightness_stability_mean_cosine": 0.9966748612445748,
+  "parameter_randomization_mean_cosine": 0.0
+}

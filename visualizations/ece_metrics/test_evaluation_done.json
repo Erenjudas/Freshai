@@ -1,0 +1,7 @@
+{
+  "test_evaluation_completed": true,
+  "checkpoint_sha256": "c4ed6f6d7a15120bb14c3018a688e481209d29757cd0db97a73029a6d9d2181c",
+  "test_sample_count": 737,
+  "temperature": 0.9537581343220495,
+  "note": "Test set evaluated once. Do not tune thresholds or model choices using these results."
+}
