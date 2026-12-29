@@ -59,7 +59,9 @@ flowchart TD
     B --> I[Live Occlusion Sensitivity<br/>6x6 Patch Grid]
     C --> I
     I --> J[Explanation Heatmap Overlay]
-Component	Technology	Role
+```
+
+| Component	Technology	Role
 Frontend / UI	Streamlit	Upload, camera capture, metrics, XAI overlay, inventory
 Backbone	EfficientNet-B0 (PyTorch)	24-class joint visual feature extraction & classification
 Inference Engine	ONNX Runtime (CPU)	Portable deployment (freshlens.onnx, 15.4 MB)
