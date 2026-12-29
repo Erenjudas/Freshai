@@ -1,25 +1,11 @@
 from __future__ import annotations
 
-"""FreshAI — friendly food freshness screening and inventory assistant.
-
-Single-file Streamlit application.
-
-Required runtime assets (keep alongside this file):
-    model/freshai.onnx       (or model/freshlens.onnx)
-    model/labels.json
-
-Optional research asset:
-    research_results/test_metrics.json
-
-Install:
-    pip install streamlit onnxruntime numpy pillow pandas
-Run:
-    streamlit run FreshAI_app.py
-
-The live explanation uses ONNX occlusion sensitivity. The Phase 5 Grad-CAM,
-Integrated Gradients and SmoothGrad results are displayed as offline research
-results; they are not falsely presented as explanations for the current upload.
-"""
+# FreshAI — visual food-freshness screening and inventory assistant.
+# Runtime assets: model/freshai.onnx (or model/freshlens.onnx) and model/labels.json.
+# Optional research asset: research_results/test_metrics.json.
+# Run with: streamlit run app.py
+# Live explanations use ONNX occlusion sensitivity. Offline XAI research results
+# (Grad-CAM, Integrated Gradients and SmoothGrad) are presented separately.
 
 import io
 import json
@@ -60,102 +46,96 @@ st.set_page_config(
 )
 
 THEME = {
-    "cream": "#FAF7F2",
+    "background": "#F8FAFC",
     "white": "#FFFFFF",
-    "border": "#E5DFD3",
-    "green": "#1F7A4D",
-    "green_dark": "#155B39",
-    "green_soft": "#EAF3EC",
-    "coral": "#D95338",
-    "coral_soft": "#FCECE7",
-    "gold": "#C48A32",
-    "gold_soft": "#F8F0DF",
-    "ink": "#26332C",
-    "muted": "#758078",
-    "soft": "#F2EEE7",
+    "border": "#E2E8F0",
+    "green": "#059669",
+    "green_dark": "#047857",
+    "green_soft": "#ECFDF5",
+    "coral": "#E11D48",
+    "coral_soft": "#FFF1F2",
+    "gold": "#D97706",
+    "gold_soft": "#FFFBEB",
+    "ink": "#0F172A",
+    "muted": "#64748B",
+    "soft": "#F1F5F9",
 }
 
 st.markdown(
     f"""
     <style>
-      @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap');
-
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
       :root {{
-        --fa-cream: {THEME['cream']};
-        --fa-white: {THEME['white']};
-        --fa-border: {THEME['border']};
-        --fa-green: {THEME['green']};
-        --fa-green-dark: {THEME['green_dark']};
-        --fa-green-soft: {THEME['green_soft']};
-        --fa-coral: {THEME['coral']};
-        --fa-coral-soft: {THEME['coral_soft']};
-        --fa-gold: {THEME['gold']};
-        --fa-gold-soft: {THEME['gold_soft']};
-        --fa-ink: {THEME['ink']};
-        --fa-muted: {THEME['muted']};
-        --fa-soft: {THEME['soft']};
+        --fa-bg: {THEME['background']}; --fa-white: {THEME['white']};
+        --fa-border: {THEME['border']}; --fa-green: {THEME['green']};
+        --fa-green-dark: {THEME['green_dark']}; --fa-green-soft: {THEME['green_soft']};
+        --fa-red: {THEME['coral']}; --fa-red-soft: {THEME['coral_soft']};
+        --fa-amber: {THEME['gold']}; --fa-amber-soft: {THEME['gold_soft']};
+        --fa-ink: {THEME['ink']}; --fa-muted: {THEME['muted']}; --fa-soft: {THEME['soft']};
       }}
-      html, body, [class*="css"] {{
-        font-family: 'IBM Plex Sans', sans-serif;
-        color: var(--fa-ink);
-      }}
-      .stApp {{ background: var(--fa-cream); }}
-      [data-testid="stHeader"] {{ background: rgba(250,247,242,.88); }}
-      .block-container {{ max-width: 1320px; padding-top: 1.35rem; padding-bottom: 3rem; }}
-      h1, h2, h3 {{ color: var(--fa-ink); letter-spacing: -.025em; }}
-      h1, .fa-display {{ font-family: 'IBM Plex Serif', Georgia, serif !important; }}
-      h1 {{ font-size: clamp(2.45rem, 4vw, 3.45rem) !important; font-weight: 500 !important; }}
-      h2 {{ font-family: 'IBM Plex Serif', Georgia, serif !important; font-weight: 500 !important; }}
-      h3 {{ font-weight: 600 !important; }}
+      html, body, [class*="css"] {{ font-family: 'Inter', sans-serif; color: var(--fa-ink); }}
+      .stApp {{ background: var(--fa-bg); }}
+      [data-testid="stHeader"] {{ background: rgba(248,250,252,.92); }}
+      [data-testid="stToolbar"] {{ right: 1rem; }}
+      #MainMenu, footer {{ visibility: hidden; }}
+      [data-testid="stDeployButton"] {{ display: none; }}
+      .block-container {{ max-width: 1240px; padding-top: 1.35rem; padding-bottom: 3rem; }}
+      h1, h2, h3, h4 {{ color: var(--fa-ink); font-family: 'Plus Jakarta Sans', sans-serif !important; letter-spacing: -.035em; }}
+      h1 {{ font-size: clamp(2.15rem, 4vw, 3.15rem) !important; font-weight: 800 !important; }}
+      h2 {{ font-size: clamp(1.45rem, 2.4vw, 2rem) !important; font-weight: 800 !important; }}
+      h3 {{ font-size: 1.12rem !important; font-weight: 700 !important; }}
       p, li, label, .stMarkdown {{ color: var(--fa-ink); }}
-      [data-testid="stSidebar"] {{ background: #F3EFE7; border-right: 1px solid var(--fa-border); }}
-      [data-testid="stSidebar"] .block-container {{ padding-top: 1.4rem; }}
-      [data-testid="stTabs"] button {{ font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; }}
+      [data-testid="stSidebar"] {{ background: #FFFFFF; border-right: 1px solid var(--fa-border); }}
+      [data-testid="stSidebar"] .block-container {{ padding-top: 1.25rem; }}
+      [data-testid="stTabs"] button {{ font-family: 'Inter', sans-serif; font-weight: 650; }}
       [data-testid="stTabs"] button[aria-selected="true"] {{ color: var(--fa-green) !important; }}
       [data-testid="stTabs"] [data-baseweb="tab-highlight"] {{ background: var(--fa-green) !important; }}
-      [data-testid="stFileUploader"] section {{ background: #fffdfa; border: 1px dashed #B9C9BA; border-radius: 16px; }}
+      [data-testid="stFileUploader"] section {{ background: #FFFFFF; border: 1px dashed #A7CFC0; border-radius: 16px; }}
       [data-testid="stCameraInput"] {{ border-radius: 16px; overflow: hidden; }}
       .stButton > button, .stDownloadButton > button {{
-        border-radius: 12px; border: 1px solid var(--fa-border); font-weight: 600;
-        min-height: 2.75rem; transition: all .18s ease;
+        border-radius: 12px; border: 1px solid var(--fa-border); min-height: 2.7rem;
+        font-family: 'Inter', sans-serif; font-weight: 650; transition: all .18s ease;
       }}
       .stButton > button[kind="primary"] {{ background: var(--fa-green); border-color: var(--fa-green); color: white; }}
       .stButton > button[kind="primary"]:hover {{ background: var(--fa-green-dark); border-color: var(--fa-green-dark); }}
-      .stMetric {{ background: var(--fa-white); border: 1px solid var(--fa-border); border-radius: 15px; padding: 13px 15px; }}
-      [data-testid="stMetricLabel"] {{ color: var(--fa-muted); font-size: .84rem; }}
-      [data-testid="stMetricValue"] {{ color: var(--fa-ink); font-family: 'IBM Plex Mono', monospace; font-size: 1.55rem; }}
-      [data-testid="stDataFrame"] {{ border: 1px solid var(--fa-border); border-radius: 13px; overflow: hidden; }}
-      .fa-hero {{
-        background: linear-gradient(112deg, #fff 0%, #F5F3E9 54%, #EAF3EC 100%);
-        border: 1px solid var(--fa-border); border-radius: 23px; padding: 1.65rem 1.8rem;
-        box-shadow: 0 8px 28px rgba(49,66,52,.045); margin-bottom: 1.1rem;
-      }}
-      .fa-eyebrow {{ color: var(--fa-green); font-size: .75rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }}
-      .fa-title {{ font-family: 'IBM Plex Serif', Georgia, serif; font-size: clamp(2.5rem, 4vw, 3.65rem); line-height: 1.05; color: var(--fa-ink); margin: .3rem 0 .55rem; }}
-      .fa-title em {{ color: var(--fa-green); font-weight: 400; }}
-      .fa-subtitle {{ color: #65736A; font-size: 1.02rem; max-width: 720px; line-height: 1.6; }}
-      .fa-chip {{ display: inline-block; padding: .38rem .72rem; border-radius: 999px; font-size: .76rem; font-weight: 700; background: var(--fa-green-soft); color: var(--fa-green-dark); border: 1px solid #D5E5D8; }}
-      .fa-card {{ background: var(--fa-white); border: 1px solid var(--fa-border); border-radius: 17px; padding: 1.1rem 1.2rem; }}
-      .fa-card-title {{ color: var(--fa-ink); font-weight: 700; font-size: 1rem; margin-bottom: .35rem; }}
-      .fa-muted {{ color: var(--fa-muted); font-size: .88rem; line-height: 1.55; }}
-      .fa-mono {{ font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; }}
-      .fa-stage {{ display: inline-block; border-radius: 999px; padding: .43rem .83rem; font-weight: 700; font-size: .82rem; }}
-      .fa-fresh {{ color: #17623D; background: #E6F3E9; border: 1px solid #C9E4D0; }}
-      .fa-semi {{ color: #805A16; background: #F8F0DF; border: 1px solid #EBDDBB; }}
-      .fa-rotten {{ color: #A73D2A; background: #FCECE7; border: 1px solid #F1D0C7; }}
-      .fa-review {{ background: #FFF3E8; border: 1px solid #EED2B2; border-radius: 14px; padding: .9rem 1rem; color: #805018; }}
-      .fa-success {{ background: #EAF3EC; border: 1px solid #CFE1D2; border-radius: 14px; padding: .9rem 1rem; color: #245C3D; }}
-      .fa-step {{ background: var(--fa-white); border: 1px solid var(--fa-border); border-radius: 14px; padding: .9rem; height: 100%; }}
-      .fa-step-num {{ display: inline-grid; place-items: center; width: 27px; height: 27px; border-radius: 50%; background: var(--fa-green-soft); color: var(--fa-green); font-family: 'IBM Plex Mono', monospace; font-size: .8rem; font-weight: 700; margin-bottom: .55rem; }}
-      .fa-small-label {{ color: var(--fa-muted); font-size: .76rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }}
-      .fa-disclaimer {{ color: #6D756E; font-size: .78rem; line-height: 1.5; border-top: 1px solid var(--fa-border); padding-top: .8rem; margin-top: 1rem; }}
-      .fa-bar-row {{ margin: .55rem 0 .7rem; }}
-      .fa-bar-head {{ display:flex; justify-content:space-between; gap:1rem; font-size:.87rem; margin-bottom:.28rem; }}
-      .fa-bar-track {{ height: 10px; width:100%; background:#EEEAE2; border-radius:999px; overflow:hidden; }}
+      .stMetric {{ background: #FFFFFF; border: 1px solid var(--fa-border); border-radius: 16px; padding: 14px 16px; box-shadow: 0 2px 8px rgba(15,23,42,.025); }}
+      [data-testid="stMetricLabel"] {{ color: var(--fa-muted); font-size: .82rem; }}
+      [data-testid="stMetricValue"] {{ color: var(--fa-ink); font-family: 'JetBrains Mono', monospace !important; font-size: 1.5rem; }}
+      [data-testid="stDataFrame"] {{ border: 1px solid var(--fa-border); border-radius: 14px; overflow: hidden; }}
+      .fa-hero {{ background: linear-gradient(115deg,#FFFFFF 0%,#F0FDF7 100%); border: 1px solid var(--fa-border); border-radius: 22px; padding: 2.15rem 1.6rem 1.7rem; text-align: center; box-shadow: 0 8px 28px rgba(15,23,42,.035); margin: .2rem 0 1.2rem; }}
+      .fa-eyebrow {{ color: var(--fa-green); font-size: .72rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }}
+      .fa-title {{ font-family: 'Plus Jakarta Sans', sans-serif; font-size: clamp(2.45rem, 5vw, 3.8rem); line-height: 1.05; letter-spacing: -.055em; font-weight: 800; color: var(--fa-ink); margin: .55rem 0 .65rem; }}
+      .fa-title span {{ color: var(--fa-green); }}
+      .fa-subtitle {{ color: var(--fa-muted); font-size: 1rem; max-width: 760px; line-height: 1.7; margin: 0 auto; }}
+      .fa-feature-row {{ display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .75rem; max-width: 820px; margin: 1.45rem auto 0; text-align: left; }}
+      .fa-feature {{ background: rgba(255,255,255,.88); border: 1px solid var(--fa-border); border-radius: 14px; padding: .85rem 1rem; }}
+      .fa-feature strong {{ display:block; font-family:'Plus Jakarta Sans',sans-serif; font-size:.9rem; margin-bottom:.18rem; }}
+      .fa-feature span {{ color:var(--fa-muted); font-size:.78rem; line-height:1.45; }}
+      .fa-card {{ background: #FFFFFF; border: 1px solid var(--fa-border); border-radius: 16px; padding: 1.05rem 1.15rem; box-shadow: 0 2px 8px rgba(15,23,42,.025); }}
+      .fa-card-title {{ color: var(--fa-ink); font-family:'Plus Jakarta Sans',sans-serif; font-weight:750; font-size:1rem; margin-bottom:.35rem; }}
+      .fa-muted {{ color: var(--fa-muted); font-size: .88rem; line-height: 1.6; }}
+      .fa-mono {{ font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }}
+      .fa-stage {{ display: inline-block; border-radius: 999px; padding: .42rem .8rem; font-weight: 750; font-size: .82rem; }}
+      .fa-fresh {{ color: #047857; background: #ECFDF5; border: 1px solid #A7F3D0; }}
+      .fa-semi {{ color: #92400E; background: #FFFBEB; border: 1px solid #FDE68A; }}
+      .fa-rotten {{ color: #BE123C; background: #FFF1F2; border: 1px solid #FECDD3; }}
+      .fa-review {{ background: #FFF7ED; border: 1px solid #FED7AA; border-radius: 14px; padding: .9rem 1rem; color: #9A3412; }}
+      .fa-success {{ background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 14px; padding: .9rem 1rem; color: #065F46; }}
+      .fa-step {{ background: #FFFFFF; border: 1px solid var(--fa-border); border-radius: 14px; padding: .95rem; height: 100%; }}
+      .fa-step-num {{ display: inline-grid; place-items: center; width: 27px; height: 27px; border-radius: 9px; background: var(--fa-green-soft); color: var(--fa-green); font-family: 'JetBrains Mono', monospace; font-size: .8rem; font-weight: 800; margin-bottom: .55rem; }}
+      .fa-small-label {{ color: var(--fa-muted); font-size: .73rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 800; }}
+      .fa-disclaimer {{ color: var(--fa-muted); font-size: .78rem; line-height: 1.55; border-top: 1px solid var(--fa-border); padding-top: .8rem; margin-top: 1rem; }}
+      .fa-bar-row {{ margin: .58rem 0 .72rem; }}
+      .fa-bar-head {{ display:flex; justify-content:space-between; gap:1rem; font-size:.87rem; margin-bottom:.3rem; }}
+      .fa-bar-track {{ height: 10px; width:100%; background:#E2E8F0; border-radius:999px; overflow:hidden; }}
       .fa-bar-fill {{ height:10px; border-radius:999px; }}
-      div[data-testid="stExpander"] {{ background: rgba(255,255,255,.75); border: 1px solid var(--fa-border); border-radius: 13px; }}
-      .fa-footer {{ color: var(--fa-muted); font-size: .78rem; text-align: center; padding: 1.4rem 0 .3rem; }}
-      @media (max-width: 700px) {{ .fa-hero {{ padding: 1.2rem; }} .block-container {{ padding-left: 1rem; padding-right: 1rem; }} }}
+      .fa-arch-node {{ flex:1 1 130px; background:#FFFFFF; border:1px solid var(--fa-border); border-radius:12px; padding:.8rem; text-align:center; min-width:120px; }}
+      .fa-arch-node strong {{ display:block; font-family:'Plus Jakarta Sans',sans-serif; font-size:.84rem; margin-bottom:.25rem; }}
+      .fa-arch-node span {{ color:var(--fa-muted); font-size:.74rem; line-height:1.4; }}
+      .fa-arch-arrow {{ color:var(--fa-green); font-size:1.2rem; font-weight:800; align-self:center; padding:0 .1rem; }}
+      .fa-footer {{ color: var(--fa-muted); font-size: .77rem; text-align: center; padding: 1.5rem 0 .25rem; }}
+      div[data-testid="stExpander"] {{ background: rgba(255,255,255,.88); border: 1px solid var(--fa-border); border-radius: 13px; }}
+      @media (max-width: 760px) {{ .fa-hero {{ padding:1.35rem 1rem; }} .fa-feature-row {{ grid-template-columns:1fr; }} .block-container {{ padding-left:1rem; padding-right:1rem; }} }}
     </style>
     """,
     unsafe_allow_html=True,
@@ -444,10 +424,10 @@ def stage_colour(stage: str) -> str:
 
 def simple_result_text(stage: str) -> str:
     if stage == "Fresh":
-        return "The photo looks most like Fresh produce in the images used to train FreshAI. Keep it stored as usual and check it again later."
+        return "The photo looks most like the Fresh examples used to train FreshAI. Keep following normal storage guidance and check the item again later."
     if stage == "Semi-Fresh":
-        return "The photo looks most like produce that is starting to lose freshness. Check it closely and consider using it sooner if it looks and smells normal."
-    return "The photo looks most like the Rotten examples in the training images. Check the item carefully and follow safe food-handling guidance. Do not use this AI result alone to decide whether food is safe."
+        return "The photo looks most like the Semi-Fresh examples. Check it closely and consider using it sooner if it appears suitable."
+    return "The photo looks most like the Rotten examples used in training. Check the item carefully and follow trusted food-handling guidance. This photo result cannot decide whether food is safe."
 
 
 def probability_bars(probabilities: dict[str, float], kind: str = "stage") -> None:
@@ -488,14 +468,14 @@ with st.sidebar:
         f"""
         <div style="display:flex;align-items:center;gap:.65rem;margin-bottom:1rem;">
           <div style="width:42px;height:42px;border-radius:14px;background:{THEME['green_soft']};display:grid;place-items:center;font-size:1.35rem;">🍃</div>
-          <div><div style="font-family:'IBM Plex Serif',serif;font-size:1.45rem;font-weight:600;">FreshAI</div>
-          <div style="color:{THEME['muted']};font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;">Food science × AI</div></div>
+          <div><div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.3rem;font-weight:800;letter-spacing:-.04em;">FreshAI</div>
+          <div style="color:{THEME['muted']};font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;">Food science + AI</div></div>
         </div>
         """,
         unsafe_allow_html=True,
     )
-    st.markdown("#### Your food, easier to understand")
-    st.write("Take a clear photo of one fruit or vegetable. FreshAI will show its closest visible freshness match.")
+    st.markdown("#### Food freshness, made easier")
+    st.write("Take one clear photo. FreshAI shows the food type and its closest visible freshness match.")
     st.markdown(
         f"<div class='fa-card' style='padding:.8rem;'>"
         f"<div class='fa-small-label'>What it can do</div>"
@@ -503,20 +483,20 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
     st.write("")
-    st.caption("FreshAI is a research prototype. It cannot test germs, certify food safety or predict a proven expiry date.")
+    st.caption("Research prototype only. It cannot test germs, certify food safety or predict a proven expiry date.")
 
 st.markdown(
     """
-    <div class="fa-hero">
+    <section class="fa-hero">
       <div class="fa-eyebrow">BIOFUSION · FOOD SCIENCE + ARTIFICIAL INTELLIGENCE</div>
-      <div class="fa-title">Fresh food. <em>Clearer choices.</em></div>
-      <div class="fa-subtitle">A simple photo-based assistant that helps you understand the visible freshness of fruits and vegetables — with clear results, helpful explanations and an easy food list.</div>
-      <div style="margin-top:1rem;display:flex;gap:.55rem;flex-wrap:wrap;">
-        <span class="fa-chip">One AI model · EfficientNet-B0</span>
-        <span class="fa-chip">8 kinds of produce</span>
-        <span class="fa-chip">3 visible freshness stages</span>
+      <div class="fa-title">Know your food. <span>Make clearer choices.</span></div>
+      <p class="fa-subtitle">Take a photo of one fruit or vegetable. FreshAI checks its visible appearance, explains the result in simple words and helps you keep a food list.</p>
+      <div class="fa-feature-row">
+        <div class="fa-feature"><strong>Photo-based check</strong><span>Recognises 8 supported fruit and vegetable types.</span></div>
+        <div class="fa-feature"><strong>Simple freshness result</strong><span>Shows Fresh, Semi-Fresh or Rotten-stage scores.</span></div>
+        <div class="fa-feature"><strong>See what influenced AI</strong><span>Highlights picture areas that changed the model score.</span></div>
       </div>
-    </div>
+    </section>
     """,
     unsafe_allow_html=True,
 )
@@ -557,12 +537,12 @@ scan_tab, inventory_tab, explain_tab, research_tab = st.tabs([
     "🍎  Check food",
     "🧺  My food list",
     "🔎  Why AI said this",
-    "🌱  Research & about",
+    "📘  How FreshAI works",
 ])
 
 with scan_tab:
-    st.markdown("## Check a fruit or vegetable")
-    st.markdown("<p class='fa-muted'>Use one item in the photo. A clear picture helps the AI make a better visual comparison.</p>", unsafe_allow_html=True)
+    st.markdown("## Check one fruit or vegetable")
+    st.markdown("<p class='fa-muted'>Place one item in good light and take a clear photo. This helps the AI compare its visible appearance.</p>", unsafe_allow_html=True)
 
     input_col, details_col = st.columns([1.15, 0.85], gap="large")
     with input_col:
@@ -649,7 +629,7 @@ with scan_tab:
                 if result["low_confidence_review"]:
                     reasons.append("The AI score is not strong enough for a clear answer.")
                 if result["high_rotten_review"]:
-                    reasons.append("The Rotten score reached the manual-check line.")
+                    reasons.append("The Rotten-stage score reached the manual-check line.")
                 st.markdown(
                     "<div class='fa-review'><strong>Please check this item by hand.</strong><br>"
                     + " ".join(reasons)
@@ -660,11 +640,11 @@ with scan_tab:
                 st.markdown("<div class='fa-success'><strong>No extra check was requested by the AI rules.</strong><br>Still use your own judgement and normal food-handling practices.</div>", unsafe_allow_html=True)
         with result_right:
             m1, m2 = st.columns(2)
-            m1.metric("AI score for this stage", f"{result['stage_confidence']:.1%}")
-            m2.metric("Rotten score", f"{result['rotten_probability']:.1%}")
+            m1.metric("Model score", f"{result['stage_confidence']:.1%}")
+            m2.metric("Rotten-stage score", f"{result['rotten_probability']:.1%}")
             st.markdown("#### How the AI scored each freshness stage")
             probability_bars(result["stage_probabilities"], kind="stage")
-            st.caption("These are model scores, not guaranteed chances that food is safe or unsafe.")
+            st.caption("These are model scores. They are not a food-safety test or a guarantee.")
             with st.expander("See which food type scores were considered"):
                 probability_bars(result["produce_probabilities"], kind="produce")
             with st.expander("What do these scores mean?"):
@@ -742,63 +722,185 @@ with explain_tab:
                     st.info("The app did not find one clear area that changed this score more than the others. Try a brighter, closer photo with one item in view.")
                 st.metric("Score before hiding areas", f"{xai_result['info']['base_score']:.1%}")
                 st.caption(f"The explanation checked {int(xai_result['info']['patches_checked'])} picture areas.")
-            st.warning("This map explains which picture areas affected the model's score. It does not locate germs, prove decay, or show that food is safe or unsafe.")
+            st.warning("This map shows which picture areas changed the model score when hidden. It cannot locate germs, prove decay or tell whether food is safe.")
         st.markdown("#### What the AI cannot see")
         st.write("FreshAI cannot see bacteria, chemical contamination or hidden damage inside the food. A picture is only a visual check. Please use normal food-safety practices and inspect the item yourself.")
 
 
 with research_tab:
-    st.markdown("## About the FreshAI research")
-    st.markdown("FreshAI was built as a BioFusion project linking food science with computer vision and machine learning.")
-    st.markdown("### What goes in and what comes out")
-    step1, step2, step3 = st.columns(3)
-    with step1:
-        st.markdown("<div class='fa-step'><div class='fa-step-num'>1</div><strong>Input</strong><p class='fa-muted'>A photo of one fruit or vegetable.</p></div>", unsafe_allow_html=True)
-    with step2:
-        st.markdown("<div class='fa-step'><div class='fa-step-num'>2</div><strong>AI check</strong><p class='fa-muted'>One EfficientNet-B0 model compares the picture with learned examples.</p></div>", unsafe_allow_html=True)
-    with step3:
-        st.markdown("<div class='fa-step'><div class='fa-step-num'>3</div><strong>Output</strong><p class='fa-muted'>Food type, visible freshness stage, model scores and a hand-check reminder.</p></div>", unsafe_allow_html=True)
+    st.markdown("## How FreshAI works")
+    st.markdown(
+        "<p class='fa-muted'>FreshAI is a BioFusion research prototype. It combines food-related questions with computer vision so that both everyday users and technical reviewers can understand what happens.</p>",
+        unsafe_allow_html=True,
+    )
 
-    st.markdown("### Research test results")
-    st.markdown("<p class='fa-muted'>These are results from the project's held-out test set of 737 images. They describe that experiment, not a guarantee for every new photo.</p>", unsafe_allow_html=True)
-    research_metrics = {
-        "Joint accuracy": ("93.89%", "Correct produce + freshness matches"),
-        "Freshness Macro-F1": ("94.01%", "Balance across the three freshness groups"),
-        "Rotten recall": ("96.34%", "Share of Rotten test images found by the model"),
-        "Joint test ECE": ("1.08%", "Average confidence gap across score groups"),
-    }
-    metric_cols = st.columns(4)
-    for column, (label, (value, help_text)) in zip(metric_cols, research_metrics.items()):
-        column.metric(label, value, help=help_text)
+    st.markdown("### In everyday words")
+    plain_cols = st.columns(4, gap="medium")
+    plain_steps = [
+        ("1", "You add a photo", "Take or upload one clear picture of a supported fruit or vegetable."),
+        ("2", "The AI looks", "It compares the picture with visual patterns learned during training."),
+        ("3", "You get a result", "It shows the likely food type and visible freshness group."),
+        ("4", "You decide what to do", "It may ask you to check the item by hand. You make the final decision."),
+    ]
+    for col, (num, title, detail) in zip(plain_cols, plain_steps):
+        with col:
+            st.markdown(
+                f"<div class='fa-step'><div class='fa-step-num'>{num}</div><strong>{title}</strong><p class='fa-muted'>{detail}</p></div>",
+                unsafe_allow_html=True,
+            )
 
-    with st.expander("What did the explanation research compare?"):
-        st.write("Three explanation methods were tested on 32 selected validation images. The deletion and insertion comparison used six images per method, so these findings are exploratory.")
-        xai_research_df = pd.DataFrame({
-            "Method": ["Grad-CAM", "Integrated Gradients", "SmoothGrad"],
-            "Deletion score (lower is better)": [0.2763, 0.3524, 0.3367],
-            "Insertion score (higher is better)": [0.3927, 0.3571, 0.3629],
-        }).set_index("Method")
-        st.dataframe(xai_research_df, use_container_width=True)
-        st.bar_chart(xai_research_df, height=260)
-        st.caption("Grad-CAM had the strongest mean deletion/insertion results in this small experiment. The live app uses ONNX occlusion sensitivity to create an explanation for the current upload.")
+    st.markdown("### Technical model architecture")
+    st.markdown(
+        "<p class='fa-muted'>One EfficientNet-B0 model performs the image classification. The app then groups its 24 joint class scores into produce and freshness scores.</p>",
+        unsafe_allow_html=True,
+    )
+    arch_html = """
+    <div style="display:flex;flex-wrap:wrap;align-items:stretch;gap:.45rem;margin:.8rem 0 1rem;">
+      <div class="fa-arch-node"><strong>Photo input</strong><span>RGB image</span></div><div class="fa-arch-arrow">→</div>
+      <div class="fa-arch-node"><strong>Preprocessing</strong><span>Resize, centre crop to 224 × 224, ImageNet normalization</span></div><div class="fa-arch-arrow">→</div>
+      <div class="fa-arch-node"><strong>EfficientNet-B0</strong><span>Single ImageNet-pretrained CNN, exported to ONNX</span></div><div class="fa-arch-arrow">→</div>
+      <div class="fa-arch-node"><strong>24 class scores</strong><span>8 produce types × 3 visible freshness stages</span></div><div class="fa-arch-arrow">→</div>
+      <div class="fa-arch-node"><strong>Post-processing</strong><span>Temperature scaling and probability aggregation</span></div><div class="fa-arch-arrow">→</div>
+      <div class="fa-arch-node"><strong>User result</strong><span>Food type, freshness scores and hand-check prompt</span></div>
+    </div>
+    """
+    st.markdown(arch_html, unsafe_allow_html=True)
 
-    with st.expander("Model details and limits"):
+    with st.expander("What happens inside the model?", expanded=False):
         st.markdown(
             """
-            - **Model:** one EfficientNet-B0, trained with transfer learning.
-            - **Image input:** a 224 × 224 crop, RGB colour and ImageNet normalization.
-            - **Food types:** Banana, Bittermelon, Cucumber, Eggplant, Orange, Papaya, Pineapple and Tomato.
-            - **Visible freshness groups:** Fresh, Semi-Fresh and Rotten.
-            - **Calibration:** scalar temperature scaling is applied to the model scores. Calibration was fitted on the validation set that was also used for checkpoint selection, so it is post-selection calibration.
-            - **Not included:** microbial testing, food-safety certification or validated remaining shelf-life prediction.
-            - **Inventory:** stored only in the current Streamlit session. It is not a permanent account or database.
+            **Training and inference flow**
+
+            1. The dataset was cleaned and reviewed before model training. Filename-identified augmented copies were excluded from the original-image split, and conflicting label groups were quarantined.
+            2. Images were resized and cropped to 224 × 224 pixels, converted to RGB and normalized using ImageNet channel statistics.
+            3. EfficientNet-B0 started with ImageNet-pretrained weights. Training first froze the feature backbone and trained the classification head, then fine-tuned the full network with smaller learning rates.
+            4. The output layer has 24 joint classes: each supported produce type paired with Fresh, Semi-Fresh or Rotten.
+            5. The app applies the temperature stored in `labels.json`, then sums joint probabilities to create eight produce scores and three freshness-stage scores.
+            6. An inspection rule flags low top-stage confidence or a Rotten probability that reaches the configured threshold. The purchase date, storage choice and quantity entered in the app are currently used for inventory organisation only; they are **not** model inputs and do not change the image prediction.
             """
         )
 
-    st.markdown("<div class='fa-disclaimer'>FreshAI is an educational research prototype. It supports visual screening and food-list organisation; it does not replace expert food inspection or food-safety guidance.</div>", unsafe_allow_html=True)
+    st.markdown("### What goes in and what comes out")
+    io_left, io_right = st.columns(2, gap="large")
+    with io_left:
+        st.markdown(
+            """
+            <div class="fa-card">
+              <div class="fa-card-title">Input to the AI</div>
+              <ul>
+                <li>One photo of a fruit or vegetable.</li>
+                <li>RGB image, prepared as a 224 × 224 crop.</li>
+                <li>Image pixels are the only prediction input.</li>
+              </ul>
+              <p class="fa-muted">Purchase date, storage place and quantity are optional inventory details, not model features.</p>
+            </div>
+            """, unsafe_allow_html=True
+        )
+    with io_right:
+        st.markdown(
+            """
+            <div class="fa-card">
+              <div class="fa-card-title">Output from the AI</div>
+              <ul>
+                <li>One of 8 supported produce labels.</li>
+                <li>One visible stage: Fresh, Semi-Fresh or Rotten.</li>
+                <li>Model scores for the possible labels.</li>
+                <li>A manual-check prompt when review rules trigger.</li>
+              </ul>
+              <p class="fa-muted">It does not output a laboratory result, safety certificate or validated expiry date.</p>
+            </div>
+            """, unsafe_allow_html=True
+        )
+
+    st.markdown("### Research test results")
+    st.markdown(
+        "<p class='fa-muted'>These are results from the held-out test set of 737 images. They describe this dataset experiment and do not guarantee the same performance on every phone photo or in every shop.</p>",
+        unsafe_allow_html=True,
+    )
+    research_metrics = [
+        ("Joint accuracy", "93.89%", "Correct food type + freshness matches"),
+        ("Joint Macro-F1", "92.68%", "Average F1 across 24 joint classes"),
+        ("Freshness Macro-F1", "94.01%", "Performance across 3 freshness stages"),
+        ("Rotten recall", "96.34%", "Share of Rotten test images found"),
+        ("Rotten precision", "96.73%", "Share of Rotten predictions that were correct"),
+        ("Joint test ECE", "1.08%", "Confidence-to-accuracy gap across score groups"),
+    ]
+    metric_cols = st.columns(3)
+    for idx, (label, value, help_text) in enumerate(research_metrics):
+        metric_cols[idx % 3].metric(label, value, help=help_text)
+
+    st.markdown("### Explainable AI research")
+    st.markdown(
+        "<p class='fa-muted'>The research compared three ways to highlight image regions that influenced predictions. The comparison below used six selected validation images per method; treat it as exploratory.</p>",
+        unsafe_allow_html=True,
+    )
+    xai_research_df = pd.DataFrame(
+        {
+            "Method": ["Grad-CAM", "Integrated Gradients", "SmoothGrad"],
+            "Deletion AUC (lower is better)": [0.2763, 0.3524, 0.3367],
+            "Insertion AUC (higher is better)": [0.3927, 0.3571, 0.3629],
+        }
+    ).set_index("Method")
+    st.dataframe(xai_research_df.style.format("{:.4f}"), use_container_width=True)
+    st.bar_chart(xai_research_df, height=260)
+    st.caption(
+        "Grad-CAM had the strongest average deletion/insertion results in this small experiment. "
+        "The live app uses ONNX occlusion sensitivity for the current photo; it is a different explanation method."
+    )
+
+    st.markdown("### What FreshAI cannot do yet")
+    limits_left, limits_right = st.columns(2, gap="large")
+    with limits_left:
+        st.markdown(
+            """
+            <div class="fa-card">
+              <div class="fa-card-title">Food and biology limits</div>
+              <ul>
+                <li><strong>No food-safety test:</strong> a photo cannot detect bacteria, viruses, toxins or chemical contamination.</li>
+                <li><strong>No internal inspection:</strong> the model cannot see hidden damage, internal rot, smell, taste or texture.</li>
+                <li><strong>No shelf-life prediction:</strong> it does not calculate a scientifically validated number of days remaining.</li>
+                <li><strong>Visible appearance only:</strong> a Fresh result does not mean the food is safe to eat.</li>
+              </ul>
+            </div>
+            """, unsafe_allow_html=True
+        )
+    with limits_right:
+        st.markdown(
+            """
+            <div class="fa-card">
+              <div class="fa-card-title">Model and product limits</div>
+              <ul>
+                <li><strong>Supported foods only:</strong> Banana, Bittermelon, Cucumber, Eggplant, Orange, Papaya, Pineapple and Tomato.</li>
+                <li><strong>Photo sensitivity:</strong> lighting, blur, angle, background and camera quality can affect predictions.</li>
+                <li><strong>Calibration caveat:</strong> temperature scaling used validation data that had already been used for checkpoint selection; this is post-selection calibration.</li>
+                <li><strong>Inventory storage:</strong> the food list is held in the current app session and is not a permanent account or database.</li>
+                <li><strong>Explanation limits:</strong> heatmaps show model sensitivity, not the biological cause of deterioration.</li>
+              </ul>
+            </div>
+            """, unsafe_allow_html=True
+        )
+
+    with st.expander("Dataset and experiment details"):
+        st.markdown(
+            """
+            - **Dataset used:** AgriFreshNET-based FreshAI working dataset.
+            - **Original usable images:** 4,801 after the EDA exclusions and group-wise split.
+            - **Splits:** 3,354 training, 710 validation and 737 held-out test images.
+            - **Leakage control:** source groups were kept within one split; pre-augmented filename variants were excluded and augmentation was applied during training.
+            - **Model:** one EfficientNet-B0 with 24 joint output classes.
+            - **Training:** two-stage transfer learning: frozen feature backbone followed by full fine-tuning.
+            - **Evaluation caution:** the test set was reserved for final evaluation and was not used to select the checkpoint or tune the Rotten inspection threshold.
+            - **XAI scope:** 32 selected validation images were explained; faithfulness comparison used six images per method. Brightness stability was evaluated using a +5% brightness change.
+            """
+        )
+
+    st.markdown(
+        "<div class='fa-disclaimer'>FreshAI is an educational BioFusion research prototype for visible-freshness screening and food-list organisation. It does not replace food-science assessment, food-safety guidance or laboratory testing.</div>",
+        unsafe_allow_html=True,
+    )
 
 
 st.markdown(
-    "<div class='fa-footer'>FreshAI · BioFusion · Food Science × AI<br>Made to make AI results easier to understand.</div>",
+    "<div class='fa-footer'>FreshAI · BioFusion · Food Science + AI<br>Clear results for everyday users. Transparent methods for technical reviewers.</div>",
     unsafe_allow_html=True,
 )
